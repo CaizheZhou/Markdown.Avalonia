@@ -1,0 +1,87 @@
+name: Release (nuget.org)
+
+# 发布 ClassPixelPro.* 的 Markdown/ColorTextBlock 渲染组件家族（7 包）到 nuget.org：
+#   ClassPixelPro.ColorTextBlock.Avalonia → ClassPixelPro.ColorDocument.Avalonia
+#   → ClassPixelPro.Markdown.Avalonia（主包，含 .Html/.Svg/.SyntaxHigh/.Tight 变体）
+# 维护分支 pixelpro-11 对应 Avalonia 11 线（与 ClassPixelPro 主程序一致）；
+# 上游 main（Avalonia 12）升级时基于新 tag 重开分支并同步本 workflow。
+# 推送采用 nuget.org Trusted Publishing（OIDC）：nuget.org 端需存在绑定
+# CaizheZhou/Markdown.Avalonia + release.yml 的策略，无需任何 secret。
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '包版本号（默认取 Markdown.Avalonia.props 的 PackageVersion）'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+  packages: write
+
+jobs:
+  pack-and-push:
+    runs-on: ubuntu-latest
+    env:
+      PKG_VERSION: ${{ inputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Pack family
+        shell: pwsh
+        env:
+          PKG_VERSION: ${{ env.PKG_VERSION }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # .NET SDK 10+ 的 dotnet pack 不再隐式构建：显式 build 后 --no-build 打包
+          $args = @('Markdown.Avalonia.NuGet.slnf', '-c', 'Release')
+          if ($env:PKG_VERSION) { $args += "-p:PackageVersion=$env:PKG_VERSION" }
+          dotnet build @args --nologo
+          if ($LASTEXITCODE -ne 0) { throw 'build 失败' }
+          dotnet pack @args --no-build -p:IncludeSymbols=false -o ./Packages --nologo
+          if ($LASTEXITCODE -ne 0) { throw 'pack 失败' }
+          Get-ChildItem ./Packages/*.nupkg | ForEach-Object {
+            Write-Host "产物: $($_.Name) ($([math]::Round($_.Length/1KB)) KB)"
+          }
+
+      - name: Log in to nuget.org (Trusted Publishing)
+        uses: nuget/login@v1
+        id: nuget_login
+        with:
+          user: ZCZFine
+
+      - name: Push to nuget.org
+        shell: pwsh
+        env:
+          NUGET_TOKEN: ${{ steps.nuget_login.outputs.NUGET_API_KEY }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($f in (Get-ChildItem ./Packages/*.nupkg | Where-Object { $_.Name -notmatch '\.symbols\.' })) {
+            Write-Host "push $($f.Name)"
+            dotnet nuget push $f.FullName --api-key $env:NUGET_TOKEN --source https://api.nuget.org/v3/index.json --skip-duplicate --no-symbols
+            if ($LASTEXITCODE -ne 0) { throw "push 失败: $($f.Name)" }
+          }
+          Write-Host '✅ nuget.org 发布完成'
+
+      - name: Mirror push to GitHub Packages
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $source = 'https://nuget.pkg.github.com/CaizheZhou/index.json'
+          foreach ($f in (Get-ChildItem ./Packages/*.nupkg | Where-Object { $_.Name -notmatch '\.symbols\.' })) {
+            Write-Host "mirror push $($f.Name)"
+            dotnet nuget push $f.FullName --api-key $env:GH_TOKEN --source $source --skip-duplicate --no-symbols
+            if ($LASTEXITCODE -ne 0) { throw "GitHub Packages push 失败: $($f.Name)" }
+          }
+          Write-Host '✅ GitHub Packages 镜像完成'
