@@ -42,13 +42,27 @@ jobs:
           PKG_VERSION: ${{ env.PKG_VERSION }}
         run: |
           $ErrorActionPreference = 'Stop'
-          # .NET SDK 10+ 的 dotnet pack 不再隐式构建：显式 build 后 --no-build 打包
-          $args = @('Markdown.Avalonia.NuGet.slnf', '-c', 'Release')
-          if ($env:PKG_VERSION) { $args += "-p:PackageVersion=$env:PKG_VERSION" }
-          dotnet build @args --nologo
-          if ($LASTEXITCODE -ne 0) { throw 'build 失败' }
-          dotnet pack @args --no-build -p:IncludeSymbols=false -o ./Packages --nologo
-          if ($LASTEXITCODE -ne 0) { throw 'pack 失败' }
+          # .NET SDK 10+ 的 dotnet pack 不再隐式构建：显式 build 后 --no-build 打包。
+          # 依赖链从底到顶：ColorTextBlock → ColorDocument → Markdown 主包及其变体。
+          # 不用 Markdown.Avalonia.NuGet.slnf：该文件不在 11.0.3.4 树内（main 线才有）。
+          $projects = @(
+            'ColorTextBlock.Avalonia/ColorTextBlock.Avalonia.csproj',
+            'ColorDocument.Avalonia/ColorDocument.Avalonia.csproj',
+            'Markdown.Avalonia/Markdown.Avalonia.csproj',
+            'Markdown.Avalonia.Html/Markdown.Avalonia.Html.csproj',
+            'Markdown.Avalonia.Svg/Markdown.Avalonia.Svg.csproj',
+            'Markdown.Avalonia.SyntaxHigh/Markdown.Avalonia.SyntaxHigh.csproj',
+            'Markdown.Avalonia.Tight/Markdown.Avalonia.Tight.csproj'
+          )
+          $base = @('-c', 'Release')
+          if ($env:PKG_VERSION) { $base += "-p:PackageVersion=$env:PKG_VERSION" }
+          foreach ($p in $projects) {
+            Write-Host "===== build $p ====="
+            dotnet build $p @($base + '--nologo')
+            if ($LASTEXITCODE -ne 0) { throw "build 失败: $p" }
+            dotnet pack $p @($base + '--no-build', '-p:IncludeSymbols=false', '-o', './Packages', '--nologo')
+            if ($LASTEXITCODE -ne 0) { throw "pack 失败: $p" }
+          }
           Get-ChildItem ./Packages/*.nupkg | ForEach-Object {
             Write-Host "产物: $($_.Name) ($([math]::Round($_.Length/1KB)) KB)"
           }
