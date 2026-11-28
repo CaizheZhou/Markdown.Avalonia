@@ -1,11 +1,11 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <Import Project="..\Markdown.Avalonia.props" />
 
   <PropertyGroup>
     <OutputType>Library</OutputType>
     <TargetFrameworks>$(PackageTargetFrameworks)</TargetFrameworks>
-    <PackageId>ClassIsland.Markdown.Avalonia.Svg</PackageId>
+    <PackageId>ClassPixelPro.Markdown.Avalonia.Svg</PackageId>
     <Version>$(PackageVersion)</Version>
     <Authors>grifsun; whistyun</Authors>
     <Copyright>Copyright (c) 2023 grifsun, whistyun</Copyright>

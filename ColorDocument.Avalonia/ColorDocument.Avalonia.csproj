@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <Import Project="..\Markdown.Avalonia.props" />
 
@@ -6,7 +6,7 @@
     <TargetFrameworks>$(PackageTargetFrameworks)</TargetFrameworks>
     <Version>$(PackageVersion)</Version>
     <Authors>Bevan Arps(original); whistyun</Authors>
-    <PackageId>ClassIsland.ColorDocument.Avalonia</PackageId>
+    <PackageId>ClassPixelPro.ColorDocument.Avalonia</PackageId>
 
     <Version>$(PackageVersion)</Version>
     <Authors>whistyun</Authors>

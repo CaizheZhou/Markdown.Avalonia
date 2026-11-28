@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <Import Project="..\Markdown.Avalonia.props" />
 
@@ -6,7 +6,7 @@
     <TargetFrameworks>$(PackageTargetFrameworks)</TargetFrameworks>
     <Version>$(PackageVersion)</Version>
     <Authors>Bevan Arps(original); whistyun; ClassIsland</Authors>
-    <PackageId>ClassIsland.Markdown.Avalonia</PackageId>
+    <PackageId>ClassPixelPro.Markdown.Avalonia</PackageId>
     <AssemblyName>Markdown.Avalonia.Full</AssemblyName>
     <RootNamespace>Markdown.Avalonia.Full</RootNamespace>
     <Company />
